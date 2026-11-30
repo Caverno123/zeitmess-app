@@ -1,0 +1,9 @@
+Options -Indexes
+# Im Videoordner niemals Skripte ausführen
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+# Begleitdateien (Gerätename usw.) nicht direkt ausliefern
+<FilesMatch "\.json$">
+  Require all denied
+</FilesMatch>

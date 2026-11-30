@@ -1,0 +1,6 @@
+# Echte Einstellungen mit Team-Schlüssel nur auf dem Server
+config.php
+# Hochgeladene Videos nie ins Repo
+videos/*
+!videos/.htaccess
+!videos/.gitkeep

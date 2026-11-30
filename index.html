@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flyball-Zeit Test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flyball-Zeit">
+<meta name="theme-color" content="#1d6b3f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sachlich und schnell, wie das Zeitnehmer-Pult am Ring
+   IDEA: die Anzeigetafel der Zeitmessung neben der Rasenbahn
+   PICTURE: das Video selbst, mit Kreidelinie und zwei Messstreifen darüber
+   COLOUR and TYPE: Rasengrün, Kreideweiß, Signalgelb; Barlow Condensed für Zeiten, Barlow für Text
+   LAYOUT: eine Spalte – Video, Steuerung, Einstellungen, Ergebnistafeln */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef2ec,#0d1712);--card:light-dark(#ffffff,#15241b);--ink:light-dark(#13201a,#e7efe9);
+  --mut:light-dark(#596a60,#98ab9e);--rand:light-dark(#d5ded6,#294033);--turf:light-dark(#1d6b3f,#2f9a5c);
+  --turfhell:light-dark(#dcefe3,#173322);--gelb:#f2c418;--rot:light-dark(#c4362a,#ff6f5e);--gruen:light-dark(#18864a,#4cd38a);--orange:#e8822a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.kopf{background:var(--turf);color:#fff;padding:18px max(4vw,16px) 20px}
+.kopf h1{margin:0;font:700 34px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.01em}
+.kopf p{margin:4px 0 0;opacity:.85}
+main{max-width:980px;margin:0 auto;padding:18px max(4vw,12px) 48px;display:grid;gap:16px}
+.karte{background:var(--card);border:1px solid var(--rand);border-radius:14px;padding:16px}
+.datei{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.datei label{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;background:var(--turf);color:#fff;font-weight:600;cursor:pointer}
+.datei input{position:absolute;opacity:0;width:1px;height:1px}
+.datei span{color:var(--mut);overflow-wrap:anywhere}
+.datei label.zweit{background:var(--card);color:var(--turf);border:2px solid var(--turf)}
+.buehne{position:relative;margin:0 auto;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.buehne video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.buehne canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.leiste{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--rand);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--gelb);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.icon{width:48px;padding:0;font-size:18px}
+.zeit{margin-left:auto;font:600 22px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--turf);min-height:32px}
+.einst{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 24px}
+.einst label{display:grid;gap:2px;font-size:15px;color:var(--mut)}
+.einst input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--rand);background:var(--card);color:var(--ink);padding:0 12px;width:100px}
+.legende{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:15px}
+.punkt{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.los{width:100%;min-height:54px;background:var(--turf);color:#fff;border:0;font-weight:600;font-size:18px}
+.balken{height:8px;border-radius:4px;background:var(--turfhell);overflow:hidden;margin-top:10px}
+.balken i{display:block;height:100%;width:0;background:var(--turf);transition:width .2s}
+.status{color:var(--mut);font-size:15px;margin:8px 0 0}
+.lauf{background:var(--card);border:1px solid var(--rand);border-radius:14px;overflow:hidden}
+.lauf header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px;background:var(--turfhell)}
+.lauf h3{margin:0;font:700 24px/1 "Barlow Condensed",sans-serif}
+.team{text-align:right}.team span{display:block;font-size:13px;color:var(--mut)}
+.team b{font:700 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lauf ol{list-style:none;margin:0;padding:0}
+.lauf li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 16px;border-top:1px solid var(--rand)}
+.pos{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--mut)}
+.hz{font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.w{font-size:14px;white-space:nowrap}.w.ok{color:var(--gruen)}.w.frueh{color:var(--rot);font-weight:600}.w.leer{color:var(--mut)}
+.sp{display:flex;gap:6px;grid-row:1/3;grid-column:3}
+.sp button{min-height:40px;padding:0 10px;font-size:15px}
+.hinweis{font-size:14px;color:var(--mut);margin:0}
+.leer{padding:4px 0}
+.serverkopf{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.serverkopf h2{margin:0;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.schluessel{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.schluessel label{display:grid;gap:2px;font-size:15px;color:var(--mut);flex:1 1 200px}
+.schluessel input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--rand);background:var(--card);color:var(--ink);padding:0 12px}
+.auto{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:15px}
+.auto input{width:22px;height:22px}
+.serverliste{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.serverliste button{width:100%;display:flex;justify-content:space-between;gap:12px;text-align:left;padding:10px 14px;min-height:52px}
+.serverliste .neu{font-weight:600}.serverliste small{color:var(--mut)}
+.erweitert summary{cursor:pointer;color:var(--mut);font-size:15px;min-height:32px}
+.hand{border-top:1px solid var(--rand);padding-top:10px}
+.hand .hinweis{flex:1 1 220px}
+.bearb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
+.bearb button{min-height:40px;font-size:15px}
+.tag{font-size:12px;color:var(--mut);margin-left:6px;font-weight:400;font-family:Barlow,sans-serif}
+@media(max-width:600px){.kopf h1{font-size:30px}.zeit{font-size:19px}.lauf li{grid-template-columns:28px minmax(0,1fr)}.sp{grid-row:auto;grid-column:2}}
+@media(prefers-reduced-motion:reduce){.balken i{transition:none}}
+</style>
+</head>
+<body>
+<header class="kopf">
+  <h1>Flyball-Zeit</h1>
+  <p>Testversion · Video laden, Linie setzen, Läufe automatisch messen</p>
+</header>
+<main>
+  <section class="karte datei">
+    <label for="datei">Video wählen<input id="datei" type="file" accept="video/*"></label>
+    <label for="aufnahme" class="zweit">Video aufnehmen<input id="aufnahme" type="file" accept="video/*" capture="environment"></label>
+    <span id="dateiname">Am besten seitlich auf Höhe der Startlinie gefilmt, in Zeitlupe (240 Bilder/s).</span>
+  </section>
+
+  <section class="karte" id="server" hidden>
+    <div class="serverkopf">
+      <h2>Videos vom Team</h2>
+      <button id="aktualisieren">Aktualisieren</button>
+    </div>
+    <div class="schluessel" id="schluesselBox">
+      <label>Team-Schlüssel<input id="schluessel" type="password" autocomplete="off"></label>
+      <button id="schluesselOk">Speichern</button>
+    </div>
+    <label class="auto"><input type="checkbox" id="autoNeu"> Neue Videos automatisch laden und auswerten</label>
+    <p class="hinweis" id="serverStatus"></p>
+    <ul class="serverliste" id="serverListe"></ul>
+  </section>
+
+  <section id="arbeit" hidden>
+    <div class="karte">
+      <div class="buehne" id="buehne">
+        <video id="video" playsinline muted preload="auto"></video>
+        <canvas id="ov" aria-label="Linie und Messstreifen, gelbe Punkte zum Verschieben"></canvas>
+      </div>
+      <div class="leiste">
+        <button class="icon" id="zurueck" aria-label="Ein Bild zurück">⏮</button>
+        <button class="icon" id="play" aria-label="Abspielen">▶</button>
+        <button class="icon" id="vor" aria-label="Ein Bild vor">⏭</button>
+        <select id="tempo" aria-label="Abspieltempo">
+          <option value="1">1 ×</option><option value="0.5">½ ×</option><option value="0.25">¼ ×</option><option value="0.125">⅛ ×</option>
+        </select>
+        <span class="zeit" id="zeitanzeige">0,000 s</span>
+      </div>
+      <input type="range" id="zeitleiste" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste">
+      <div class="leiste hand">
+        <span class="hinweis">Von Hand eintragen, wenn die Nase genau auf der Linie ist (Start = Hund läuft los, Ziel = Hund kommt zurück):</span>
+        <button id="handRaus">Start hier</button>
+        <button id="handRein">Ziel hier</button>
+      </div>
+    </div>
+
+    <div class="karte" style="margin-top:16px;display:grid;gap:14px">
+      <div class="legende">
+        <span><i class="punkt" style="background:var(--gelb)"></i>Sensorleisten Start und Wechsel – genau auf die echten Leisten legen, auch wenn verdeckt (Punkte ziehen)</span>
+        <span><i class="punkt" style="background:var(--gruen)"></i>Messstreifen Startseite</span>
+        <span><i class="punkt" style="background:var(--orange)"></i>Messstreifen Hürdenseite – müssen frei sichtbar sein</span>
+        <button id="tauschen" style="margin-left:auto">Seiten tauschen</button>
+      </div>
+      <div class="einst">
+        <label>Abstand der beiden Sensorleisten (gelb)<input type="range" id="zone" min="0" max="0.15" step="0.0025"></label>
+        <label>Hunde pro Lauf<input type="number" id="prolauf" min="1" max="8" value="4"></label>
+        <label>Flackerfilter (Hallenlicht)<select id="flacker">
+          <option value="1">an (Halle)</option>
+          <option value="0">aus (draußen bei Tageslicht)</option>
+        </select></label>
+      </div>
+      <details class="erweitert">
+        <summary>Erweitert: Messstreifen von Hand einstellen</summary>
+        <div class="einst" style="margin-top:10px">
+          <label style="display:flex;gap:10px;align-items:center;color:var(--ink)"><input type="checkbox" id="auto" checked style="width:22px;height:22px"> Messstreifen automatisch wählen (empfohlen)</label>
+          <label>Abstand der Messstreifen<input type="range" id="abstand" min="0.01" max="0.04" step="0.005"></label>
+          <label>Empfindlichkeit<input type="range" id="empf" min="0" max="1" step="0.05"></label>
+        </div>
+      </details>
+      <p class="hinweis" id="fps">Bildrate wird ermittelt …</p>
+    </div>
+
+    <div style="margin-top:16px">
+      <button class="los" id="los">Auswerten</button>
+      <div class="balken" aria-hidden="true"><i id="balken"></i></div>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </section>
+
+  <section id="ergebnis" style="display:grid;gap:14px"></section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const video = $('video'), ov = $('ov'), buehne = $('buehne');
+const klemm = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const zText = x => (x < 0 ? '−' : '') + Math.abs(x).toFixed(3).replace('.', ',') + ' s';
+
+// ---------- Linie (gemerkt im Browser) ----------
+const SCHLUESSEL = 'flyballZeitLinie';
+let linie = { o: { x: .5, y: .35 }, u: { x: .5, y: .9 }, startLinks: true, abstand: .03, zone: .08, empf: .5 };
+try {
+  const g = JSON.parse(localStorage.getItem(SCHLUESSEL));
+  if (g && g.o && g.u) linie = Object.assign(linie, g);
+  if (!(linie.zone >= 0)) linie.zone = .08;
+  // Messstreifen auf das Raster (0,5 % der Bildbreite) legen und begrenzen
+  linie.abstand = Math.min(0.04, Math.max(0.01, Math.round(linie.abstand / 0.005) * 0.005));
+  if (linie.luecke) linie.luecke = Math.min(0.04, Math.max(0.005, Math.round(linie.luecke / 0.005) * 0.005));
+} catch (e) {}
+const merken = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(linie)); } catch (e) {} };
+
+let fps = 30, analyseLaeuft = false, belegtAnzeige = [];
+let durchgaenge = [], statistik = null;
+
+// Versatz quer zur Linie; zeigt zur Seite "links" (bei senkrechter Linie oben→unten nach links)
+function quer(o, u, v) {
+  const dx = u.x - o.x, dy = u.y - o.y, len = Math.max(Math.hypot(dx, dy), 1);
+  return { x: -dy / len * v, y: dx / len * v };
+}
+const neg = v => ({ x: -v.x, y: -v.y });
+// Lage quer zur Linie, in Streifenabständen; + = Startseite.
+// Die Sensorleisten liegen bei ±k (dürfen verdeckt sein, z. B. vom Pfosten). Die Messstreifen liegen
+// außen daneben: je drei pro Seite im Abstand 1, 2, 3 von der Leiste. Index 3 = Mitte (nur intern).
+const leistenLage = () => linie.zone / linie.abstand / 2;
+function streifenLage() {
+  const k = leistenLage(), g = (linie.luecke || linie.abstand) / linie.abstand;
+  return [-(k + g + 2), -(k + g + 1), -(k + g), 0, k + g, k + g + 1, k + g + 2];
+}
+
+// ---------- Überlagerung zeichnen ----------
+function zeichnen() {
+  const dpr = window.devicePixelRatio || 1, w = ov.clientWidth, h = ov.clientHeight;
+  if (!w || !h) return;
+  if (ov.width !== Math.round(w * dpr) || ov.height !== Math.round(h * dpr)) {
+    ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr);
+  }
+  const c = ov.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  const o = { x: linie.o.x * w, y: linie.o.y * h }, u = { x: linie.u.x * w, y: linie.u.y * h };
+  const n = quer(o, u, linie.abstand * w);
+  const vStart = linie.startLinks ? n : neg(n);
+  const strecke = (v, farbe, breite, strich) => {
+    c.beginPath(); c.setLineDash(strich); c.lineWidth = breite; c.strokeStyle = farbe;
+    c.moveTo(o.x + v.x, o.y + v.y); c.lineTo(u.x + v.x, u.y + v.y); c.stroke();
+  };
+  const lage = streifenLage(), k = leistenLage();
+  for (let j = 0; j < STREIFEN; j++) {
+    if (j === MITTE) continue;
+    const pos = lage[j], b = belegtAnzeige[j];
+    strecke({ x: vStart.x * pos, y: vStart.y * pos }, j > MITTE ? '#1f9d55' : '#e8822a', b ? 7 : 2, b ? [] : [6, 5]);
+  }
+  // Die beiden Sensorleisten (gelb), auf die die Zeiten hochgerechnet werden
+  strecke({ x: vStart.x * k, y: vStart.y * k }, '#f2c418', 3, []);
+  strecke({ x: -vStart.x * k, y: -vStart.y * k }, '#f2c418', 3, []);
+  c.setLineDash([]);
+  c.font = '600 13px Barlow, sans-serif';
+  const oben = o.y < u.y ? o : u;
+  const nach = vStart.x >= 0 ? 1 : -1;   // Startseite rechts oder links im Bild
+  for (const [seite, text] of [[1, 'Start'], [-1, 'Wechsel']]) {
+    const x = oben.x + vStart.x * k * seite + 6 * nach * seite, y = oben.y - 20;
+    c.textAlign = nach * seite > 0 ? 'left' : 'right';
+    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(text, x, y);
+    c.fillStyle = '#f2c418'; c.fillText(text, x, y);
+  }
+  c.setLineDash([]);
+  if (!analyseLaeuft) for (const p of [o, u]) {
+    c.beginPath(); c.arc(p.x, p.y, 13, 0, Math.PI * 2);
+    c.fillStyle = '#f2c418'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke();
+  }
+}
+const ro = new ResizeObserver(zeichnen);
+ro.observe(buehne);
+
+// Punkte ziehen
+let zieht = null;
+function bewegen(e) {
+  const r = ov.getBoundingClientRect();
+  linie[zieht] = { x: klemm((e.clientX - r.left) / r.width), y: klemm((e.clientY - r.top) / r.height) };
+  zeichnen();
+}
+ov.addEventListener('pointerdown', e => {
+  if (analyseLaeuft) return;
+  const r = ov.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const dO = Math.hypot(px - linie.o.x * r.width, py - linie.o.y * r.height);
+  const dU = Math.hypot(px - linie.u.x * r.width, py - linie.u.y * r.height);
+  zieht = dO <= dU ? 'o' : 'u';
+  ov.setPointerCapture(e.pointerId);
+  bewegen(e);
+});
+ov.addEventListener('pointermove', e => { if (zieht) bewegen(e); });
+const ziehenEnde = () => { if (zieht) { zieht = null; merken(); } };
+ov.addEventListener('pointerup', ziehenEnde);
+ov.addEventListener('pointercancel', ziehenEnde);
+
+// ---------- Einstellungen ----------
+$('abstand').value = linie.abstand;
+$('zone').value = linie.zone;
+$('zone').addEventListener('input', e => { linie.zone = +e.target.value; zeichnen(); merken(); });
+$('empf').value = linie.empf;
+$('abstand').addEventListener('input', e => { linie.abstand = +e.target.value; linie.luecke = linie.abstand; $('auto').checked = false; zeichnen(); merken(); });
+$('empf').addEventListener('input', e => { linie.empf = +e.target.value; $('auto').checked = false; merken(); });
+$('tauschen').addEventListener('click', () => { linie.startLinks = !linie.startLinks; zeichnen(); merken(); });
+$('prolauf').addEventListener('input', () => ergebnisZeigen());
+const proLauf = () => Math.max(1, Math.round(+$('prolauf').value || 4));
+
+// ---------- Video laden ----------
+const status = t => { $('status').textContent = t; };
+// Video laden (aus Datei, Kamera oder vom Server); das Versprechen erfüllt sich, wenn es bereit ist
+let bereitMelden = null;
+function ladeVideo(blob, name) {
+  if (video.src) URL.revokeObjectURL(video.src);
+  aktDatei = blob;
+  durchgaenge = []; statistik = null; ergebnisZeigen();
+  $('dateiname').textContent = name;
+  $('fps').textContent = 'Bildrate wird ermittelt …';
+  status('Video wird geladen …');
+  video.src = URL.createObjectURL(blob);
+  return new Promise(r => { bereitMelden = r; });
+}
+const bereit = ok => { if (bereitMelden) { bereitMelden(ok); bereitMelden = null; } };
+const videoLaden = e => {
+  const f = e.target.files[0];
+  if (f) ladeVideo(f, f.name);
+};
+$('datei').addEventListener('change', videoLaden);
+$('aufnahme').addEventListener('change', videoLaden);
+video.addEventListener('error', () => { status('Dieses Video kann der Browser nicht öffnen.'); bereit(false); });
+video.addEventListener('loadedmetadata', async () => {
+  const r = video.videoWidth / video.videoHeight;
+  buehne.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
+  buehne.style.width = 'min(100%, calc(62vh * ' + r.toFixed(4) + '))';
+  $('arbeit').hidden = false;
+  $('zeitleiste').max = video.duration;
+  requestAnimationFrame(zeichnen);
+  if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) {
+    status('Dieser Browser kann Videos nicht Bild für Bild lesen. Bitte Safari ab iOS 15.4 oder Chrome nutzen.');
+    $('los').disabled = true;
+    bereit(false);
+    return;
+  }
+  fps = await fpsMessen();
+  $('fps').textContent = 'Video: ' + Math.round(video.duration) + ' s, ca. ' + fps + ' Bilder/s' +
+    (fps < 100 ? ' – für genaue Zeiten besser Zeitlupe (240 Bilder/s) nutzen.' : ' – gut für genaue Zeiten.');
+  status('Gelbe Punkte auf die Startlinie ziehen, grün auf die Seite der Hundeführer, dann „Auswerten“.');
+  bereit(true);
+});
+
+// Bildrate aus den Zeitstempeln der ersten Bilder bestimmen
+function fpsMessen() {
+  return new Promise(resolve => {
+    const zeiten = [];
+    let fertig = false;
+    const ende = async () => {
+      if (fertig) return;
+      fertig = true;
+      video.pause(); video.playbackRate = 1;
+      await springeGenau(0);
+      const d = [];
+      for (let i = 1; i < zeiten.length; i++) { const x = zeiten[i] - zeiten[i - 1]; if (x > 0) d.push(x); }
+      d.sort((a, b) => a - b);
+      resolve(d.length ? Math.round(1 / d[Math.floor(d.length / 2)]) : 30);
+    };
+    const cb = (jetzt, meta) => {
+      zeiten.push(meta.mediaTime);
+      if (zeiten.length >= 24) ende(); else if (!fertig) video.requestVideoFrameCallback(cb);
+    };
+    video.requestVideoFrameCallback(cb);
+    video.muted = true;
+    video.playbackRate = 0.125;
+    video.play().catch(() => ende());
+    setTimeout(ende, 3000);
+  });
+}
+
+// ---------- Wiedergabe ----------
+function springeGenau(t) {
+  return new Promise(r => {
+    let erledigt = false;
+    const f = () => { if (erledigt) return; erledigt = true; video.removeEventListener('seeked', f); r(); };
+    video.addEventListener('seeked', f);
+    video.currentTime = klemm(t, 0, video.duration || 0);
+    setTimeout(f, 1500);
+  });
+}
+const zeitZeigen = () => {
+  $('zeitanzeige').textContent = zText(video.currentTime);
+  if (!analyseLaeuft) $('zeitleiste').value = video.currentTime;
+};
+video.addEventListener('timeupdate', zeitZeigen);
+video.addEventListener('seeked', zeitZeigen);
+video.addEventListener('play', () => { $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Pause'); });
+video.addEventListener('pause', () => { $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Abspielen'); });
+$('play').addEventListener('click', () => {
+  if (analyseLaeuft) return;
+  if (video.paused) { video.playbackRate = +$('tempo').value; video.play(); } else video.pause();
+});
+$('tempo').addEventListener('change', () => { if (!analyseLaeuft) video.playbackRate = +$('tempo').value; });
+const schritt = n => { if (analyseLaeuft) return; video.pause(); springeGenau(video.currentTime + n / fps); };
+$('zurueck').addEventListener('click', () => schritt(-1));
+$('vor').addEventListener('click', () => schritt(1));
+$('zeitleiste').addEventListener('input', e => { if (!analyseLaeuft) { video.pause(); video.currentTime = +e.target.value; } });
+
+// ---------- Erkennung: virtuelle Lichtschranken ----------
+// Zwei Sensorleisten wie bei der Zeitmessanlage: Startlinie (Startseite) und Wechsellinie (Hürdenseite).
+// Je drei Messstreifen außen neben jeder Leiste (die Leisten selbst dürfen verdeckt sein).
+// Ein Hund, der sich nähert, belegt die Streifen seiner Seite von außen nach innen; daraus werden
+// seine Geschwindigkeit und die Momente an beiden Leisten hochgerechnet.
+// Startender Hund: zählt an der Startlinie. Zurückkommender Hund: zählt für den Wechsel an der
+// Wechsellinie, für Einzel- und Teamzeit an der Startlinie. Wechselfehler: der startende Hund ist
+// an der Startlinie, bevor der zurückkommende Hund die Wechsellinie erreicht hat.
+//
+// Flackerfilter: Hallenlicht flackert (in Deutschland 100-mal pro Sekunde). Die App lernt aus dem
+// Bild selbst bis zu 12 typische Lichtzustände (je ein Hintergrund für alle Messpunkte). Jedes Bild
+// wird mit dem ähnlichsten Lichtzustand verglichen – so fällt das Flackern heraus, ohne Zeitverzögerung
+// und ohne dass Bildrate oder Netzfrequenz bekannt sein müssen.
+// Zusätzlich wird eine gemeinsame Helligkeitsänderung aller Streifen (Median) herausgerechnet.
+const STREIFEN = 7, MITTE = 3;
+function neuerDetektor(empf, flackerAn, zone, luecke = 1) {
+  // zone = Abstand der beiden Sensorleisten, luecke = Abstand Leiste → innerster Streifen (beides in Streifenabständen)
+  const schwelle = 37 - 20 * empf, anteil = 0.27 - 0.20 * empf;   // Mitte (0,5): 27 Helligkeitsstufen, 17 % der Punkte
+  const LUECKE = 0.08;      // s frei = Durchgang dieses Streifens beendet
+  const SCHRITT = 0.25;     // s größter Abstand zwischen zwei Nachbarstreifen bei der Annäherung
+  const BESTAETIGEN = 0.4;  // s, in denen der Hund die andere Seite erreichen muss
+  const SPERRE = 0.5;       // s nach einer Annäherung von derselben Seite
+  const NEU_LERNEN = 3.0;
+  const ZUSTAENDE = flackerAn ? 12 : 1, NEUER_ZUSTAND = 6;   // Lichtzustände; Abstand für einen neuen
+  const zustaende = [];     // je Zustand: Hintergrund pro Streifen und Punkt
+  const s = Array.from({ length: STREIFEN }, () =>
+    ({ belegt: false, belegtSeit: 0, imDg: false, beginn: -100, frei: 0 }));
+  const dg = [], belegungen = Array(STREIFEN).fill(0), offen = [];
+  const letzteAnnaeherung = { '1': -100, '-1': -100 }, letzterAbgang = { '1': -100, '-1': -100 };
+  const annaeherungsBeginn = { '1': -100, '-1': -100 };   // Leisten-Belegung, die schon eine Annäherung war
+  const zuletztBelegt = Array(STREIFEN).fill(-100);
+  // Einen Durchgang eintragen, außer derselbe wurde schon über die andere Seite erkannt
+  // zeit = an der Startlinie, tW = an der Wechsellinie
+  function eintragen(zeit, tW, raus) {
+    if (dg.some(d => d.raus === raus && Math.abs(d.zeit - zeit) < 0.2)) return;
+    dg.push({ zeit, tW, raus });
+  }
+  let unklar = 0;
+  const median = a => { const b = Float64Array.from(a).sort(); return b[b.length >> 1]; };
+
+  // Passenden Lichtzustand finden (oder neu anlegen)
+  // Verglichen werden nur Streifen, in denen gerade kein Hund ist; ein neuer Zustand wird nur
+  // gelernt, wenn alle Streifen frei sind (sonst würde ein Hund zum Hintergrund).
+  // (w: je Streifen ein Array oder Uint8Array mit den Helligkeiten der Messpunkte)
+  function zustandFuer(w) {
+    const frei = [];
+    for (let i = 0; i < STREIFEN; i++) if (!s[i].belegt && !s[i].imDg) frei.push(i);
+    const vergleich = frei.length >= 2 ? frei : [0, 1, 2, 3, 4, 5, 6];
+    let bester = -1, bestAbst = Infinity;
+    for (let zi = 0; zi < zustaende.length; zi++) {
+      const z = zustaende[zi], d = [];
+      for (const i of vergleich) { const wi = w[i], zz = z[i]; for (let k = 0; k < wi.length; k += 5) d.push(Math.abs(wi[k] - zz[k])); }
+      const m = median(d);
+      if (m < bestAbst) { bestAbst = m; bester = zi; }
+    }
+    const allesFrei = frei.length === STREIFEN;
+    if (bester < 0 || (allesFrei && bestAbst > NEUER_ZUSTAND && zustaende.length < ZUSTAENDE)) {
+      zustaende.push(w.map(x => Float32Array.from(x)));
+      return { z: zustaende[zustaende.length - 1], neu: true };
+    }
+    return { z: zustaende[bester], neu: false };
+  }
+
+  function pruefeAlle(w) {
+    const { z, neu } = zustandFuer(w);
+    if (neu) return s.map(st => st.belegt);
+    const alle = [];
+    for (let i = 0; i < STREIFEN; i++) { const wi = w[i], zz = z[i]; for (let k = 0; k < wi.length; k += 4) alle.push(wi[k] - zz[k]); }
+    const versatz = median(alle);     // gemeinsame Helligkeitsänderung
+    return s.map((st, i) => {
+      const wi = w[i], zz = z[i];
+      let anders = 0;
+      for (let k = 0; k < wi.length; k++) if (Math.abs(wi[k] - zz[k] - versatz) > schwelle) anders++;
+      const b = anders >= anteil * wi.length;
+      if (!b) for (let k = 0; k < wi.length; k++) zz[k] = zz[k] * 0.9 + wi[k] * 0.1;
+      return b;
+    });
+  }
+
+  return {
+    bild(t, werte) {
+      const jetzt = pruefeAlle(werte);
+      const neu = [];
+      s.forEach((st, i) => {
+        const jb = jetzt[i];
+        if (jb && !st.belegt) {
+          belegungen[i]++;
+          st.belegtSeit = t;
+          if (!st.imDg) { st.imDg = true; st.beginn = t; neu.push(i); }
+        }
+        if (!jb && st.belegt) st.frei = t;
+        st.belegt = jb;
+        if (jb && t - st.belegtSeit > NEU_LERNEN) {   // dauerhaft belegt: Hintergrund neu lernen
+          for (const z of zustaende) z[i] = Float32Array.from(werte[i]);
+          st.belegt = false; st.frei = t;
+        }
+        if (st.imDg && !st.belegt && t - st.frei > LUECKE) st.imDg = false;
+        if (st.belegt) zuletztBelegt[i] = t;
+      });
+
+      // Annäherung je Seite: äußere Streifen vor den inneren, mit Fortschritt
+      for (const seite of [1, -1]) {
+        const i1 = MITTE + seite, i2 = MITTE + 2 * seite, i3 = MITTE + 3 * seite;
+        if (!neu.includes(i1) || t - letzteAnnaeherung[seite] < SPERRE) continue;
+        const t1 = s[i1].beginn, t2 = s[i2].beginn, t3 = s[i3].beginn;
+        if (!(t2 <= t1 && t1 - t2 <= SCHRITT)) continue;
+        const mitT3 = t3 <= t2 && t2 - t3 <= SCHRITT;
+        if (!(t1 > t2 || (mitT3 && t2 > t3))) continue;   // keine Bewegung erkennbar
+        const proStreifen = mitT3 ? (t1 - t3) / 2 : t1 - t2;
+        // t1 = Hund am innersten Messstreifen; seine Leiste liegt einen Streifen weiter,
+        // die andere Leiste noch "zone" Streifen dahinter
+        offen.push({ seite, tEigen: t1 + luecke * proStreifen, tAndere: t1 + (luecke + zone) * proStreifen, frist: t + BESTAETIGEN });
+        letzteAnnaeherung[seite] = t;
+        annaeherungsBeginn[seite] = t1;
+      }
+
+      // Bestätigung: der Hund erreicht die andere Seite der Linie
+      for (let i = offen.length - 1; i >= 0; i--) {
+        const a = offen[i];
+        if (s[MITTE - a.seite].belegt) {
+          // Startseite: eigene Leiste = Startlinie; Hürdenseite: eigene Leiste = Wechsellinie
+          if (a.seite === 1) eintragen(a.tEigen, a.tAndere, true);
+          else eintragen(a.tAndere, a.tEigen, false);
+          offen.splice(i, 1);
+        }
+        else if (t > a.frist) { unklar++; offen.splice(i, 1); }
+      }
+
+      // Abgang je Seite: innere Streifen vor den äußeren – ein Hund läuft nach dem Überqueren davon.
+      // Wichtig, wenn seine Annäherung verdeckt war (z. B. vom zurückkommenden Hund).
+      for (const seite of [1, -1]) {
+        const i1 = MITTE + seite, i2 = MITTE + 2 * seite, i3 = MITTE + 3 * seite;
+        if (!neu.includes(i2) || t - letzterAbgang[seite] < SPERRE) continue;
+        // an der Leiste zählt die letzte neue Belegung (sie kann direkt an den vorigen Hund anschließen)
+        const t1 = s[i1].belegtSeit, t2 = s[i2].beginn;
+        if (!(t1 <= t2 && t2 - t1 <= SCHRITT && t2 > t1)) continue;
+        if (t1 === annaeherungsBeginn[seite]) continue;   // derselbe Hund, der gerade angekommen ist
+        const proStreifen = t2 - t1;
+        // Zurückrechnen: Leiste dieser Seite einen Streifen vorher, die andere Leiste noch "zone" Streifen davor
+        const tEigen = t1 - luecke * proStreifen, tAndere = t1 - (luecke + zone) * proStreifen;
+        // Der Hund muss von der anderen Seite gekommen sein
+        if (tAndere - zuletztBelegt[MITTE - seite] > 0.3) continue;
+        // Abgang auf der Hürdenseite = startender Hund (eigene Leiste = Wechsellinie)
+        if (seite === -1) eintragen(tAndere, tEigen, true);
+        else eintragen(tEigen, tAndere, false);
+        letzterAbgang[seite] = t;
+      }
+    },
+    belegt: () => s.map(x => x.belegt),
+    ergebnis: () => ({ dg, unklar, belegungen })
+  };
+}
+
+// ---------- Läufe bilden: alle Hunde nacheinander ----------
+function laeufeBilden(dg, hundeProLauf) {
+  const laeufe = [];
+  let akt = null, unklar = 0, letzte = -100;
+  const abschliessen = () => { if (akt && akt.starts.length) laeufe.push(akt); akt = null; };
+  for (const d of [...dg].sort((a, b) => a.zeit - b.zeit)) {
+    if (d.raus) {
+      if (akt) {
+        // Neuer Lauf: alle Hunde zurück und (Lauf voll oder 5 s Pause) – oder 20 s nichts mehr passiert
+        const alleZurueck = akt.starts.every(x => x.rein != null), pause = d.zeit - letzte;
+        if (alleZurueck && (akt.starts.length >= hundeProLauf || pause > 5)) abschliessen();
+        else if (pause > 20) { unklar++; abschliessen(); }
+      }
+      if (!akt) akt = { nr: laeufe.length + 1, starts: [] };
+      const vorher = akt.starts[akt.starts.length - 1];
+      akt.starts.push({ pos: akt.starts.length + 1, raus: d.zeit, rein: null, reinW: null, rausDg: d, reinDg: null,
+                        wechsel: vorher && vorher.reinW != null ? d.zeit - vorher.reinW : null });
+    } else {
+      let i = akt ? akt.starts.findIndex(x => x.rein == null) : -1;
+      if (i < 0) {
+        // Ein Hund kommt zurück, dessen Start nicht erkannt wurde (z. B. verdeckt vom zurückkommenden Hund):
+        // trotzdem eintragen, Start bleibt offen und kann von Hand gesetzt werden
+        if (akt && akt.starts.length < hundeProLauf && d.zeit - letzte < 20) {
+          akt.starts.push({ pos: akt.starts.length + 1, raus: null, rein: null, reinW: null, rausDg: null, reinDg: null, wechsel: null });
+          i = akt.starts.length - 1;
+          unklar++;
+        } else { unklar++; letzte = d.zeit; continue; }
+      }
+      akt.starts[i].rein = d.zeit;                       // Ziel an der Startlinie (für Einzel- und Teamzeit)
+      akt.starts[i].reinW = d.tW != null ? d.tW : d.zeit;  // an der Wechsellinie (für den Wechsel)
+      akt.starts[i].reinDg = d;
+      const naechster = akt.starts[i + 1];
+      // Wechsel: nächster Hund an der Startlinie minus zurückkommender Hund an der Wechsellinie
+      if (naechster && naechster.wechsel == null && naechster.raus != null) naechster.wechsel = naechster.raus - akt.starts[i].reinW;
+    }
+    letzte = d.zeit;
+  }
+  abschliessen();
+  return { laeufe, unklar };
+}
+
+// ---------- Auswerten ----------
+// ---------- Automatische Wahl der Messstreifen ----------
+// Beim Durchlauf wird ein feines Raster gemessen: je Seite 24 Streifen im Abstand von 0,5 % der
+// Bildbreite ab der Sensorleiste, dazu die Mitte. Danach werden viele Kombinationen aus Lage,
+// Abstand und Empfindlichkeit durchgerechnet; gewählt wird die, deren Ergebnis am besten zu
+// echten Läufen passt (vollständige Hunde, plausible Zeiten, nichts Unklares).
+const RASTER_SCHRITT = 0.005, RASTER_ANZAHL = 24, RASTER_STREIFEN = 2 * RASTER_ANZAHL + 1, PUNKTE = 60;
+// Index im Raster: 0…23 Hürdenseite (innen → außen), 24 Mitte, 25…48 Startseite (innen → außen)
+const rasterIndex = (seite, abstand) => {
+  const r = Math.round(abstand / RASTER_SCHRITT) - 1;
+  return seite < 0 ? r : RASTER_ANZAHL + 1 + r;
+};
+// Lage jedes Rasterstreifens quer zur Linie, als Anteil der Bildbreite (+ = Startseite)
+function rasterLage(zone) {
+  const l = [];
+  for (let r = 0; r < RASTER_ANZAHL; r++) l.push(-(zone / 2 + (r + 1) * RASTER_SCHRITT));
+  l.push(0);
+  for (let r = 0; r < RASTER_ANZAHL; r++) l.push(zone / 2 + (r + 1) * RASTER_SCHRITT);
+  return l;
+}
+// Eine Einstellung durchrechnen: g = Leiste → innerster Streifen, a = Streifenabstand (Bildbreiten-Anteil)
+function auswertenMit(bilder, cfg, zone, flackerAn) {
+  const idx = [rasterIndex(-1, cfg.g + 2 * cfg.a), rasterIndex(-1, cfg.g + cfg.a), rasterIndex(-1, cfg.g), RASTER_ANZAHL,
+               rasterIndex(1, cfg.g), rasterIndex(1, cfg.g + cfg.a), rasterIndex(1, cfg.g + 2 * cfg.a)];
+  const det = neuerDetektor(cfg.empf, flackerAn, zone / cfg.a, cfg.g / cfg.a);
+  for (const b of bilder) det.bild(b.t, idx.map(ix => b.d.subarray(ix * PUNKTE, ix * PUNKTE + PUNKTE)));
+  return det.ergebnis();
+}
+function bewerten(e, proLauf) {
+  const { laeufe, unklar } = laeufeBilden(e.dg, proLauf);
+  let p = -2 * (e.unklar + unklar);
+  for (const l of laeufe) {
+    for (const x of l.starts) {
+      if (x.raus != null && x.rein != null) { const z = x.rein - x.raus; p += z > 2 && z < 15 ? 10 : -5; }
+      else p -= 6;
+      if (x.wechsel != null && Math.abs(x.wechsel) > 2) p -= 3;
+    }
+    p -= 3 * Math.abs(l.starts.length - proLauf);
+  }
+  return p;
+}
+async function automatisch(bilder, zone, flackerAn, proLauf, fortschritt, takt) {
+  const kandidaten = [];
+  for (const g of [0.01, 0.02, 0.03, 0.04])
+    for (const a of [0.015, 0.02, 0.025, 0.03, 0.04])
+      if (g + 2 * a <= RASTER_SCHRITT * RASTER_ANZAHL + 1e-9) kandidaten.push({ g, a, empf: 0.5 });
+  const ergebnisse = [];
+  const pruefen = async (cfg, nr, gesamt) => {
+    const e = auswertenMit(bilder, cfg, zone, flackerAn);
+    // kleine Vorliebe für mittlere Einstellungen, damit Gleichstände sinnvoll entschieden werden
+    const punkte = bewerten(e, proLauf) - 0.1 * (Math.abs(cfg.a - 0.025) / 0.005 + Math.abs(cfg.g - 0.02) / 0.01 + Math.abs(cfg.empf - 0.5) / 0.1);
+    ergebnisse.push({ cfg, e, punkte });
+    fortschritt(nr / gesamt);
+    await takt();
+  };
+  const gesamt = kandidaten.length + 6;
+  for (let i = 0; i < kandidaten.length; i++) await pruefen(kandidaten[i], i + 1, gesamt);
+  ergebnisse.sort((x, y) => y.punkte - x.punkte);
+  const beste = ergebnisse.slice(0, 3).map(x => x.cfg);
+  let nr = kandidaten.length;
+  for (const c of beste) for (const empf of [0.35, 0.65]) await pruefen({ ...c, empf }, ++nr, gesamt);
+  ergebnisse.sort((x, y) => y.punkte - x.punkte);
+  return { ...ergebnisse[0], geprueft: ergebnisse.length };
+}
+
+// ---------- Schnelle Auswertung: Bilder direkt dekodieren (WebCodecs), ohne Abspielen ----------
+let mp4boxLaden = null;
+function mp4boxBereit() {
+  if (window.MP4Box) return Promise.resolve();
+  // Zuerst die Kopie neben der App (funktioniert offline), sonst aus dem Netz
+  const laden = src => new Promise((ok, fehler) => {
+    const sc = document.createElement('script');
+    sc.src = src; sc.onload = () => window.MP4Box ? ok() : fehler(new Error('mp4box'));
+    sc.onerror = () => fehler(new Error('mp4box'));
+    document.head.appendChild(sc);
+  });
+  if (!mp4boxLaden) mp4boxLaden = laden('mp4box.all.min.js')
+    .catch(() => laden('https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js'))
+    .catch(e => { mp4boxLaden = null; throw e; });
+  return mp4boxLaden;
+}
+const naechsterTakt = () => new Promise(r => { const mc = new MessageChannel(); mc.port1.onmessage = () => r(); mc.port2.postMessage(0); });
+
+// Liefert true, wenn die schnelle Auswertung durchgelaufen ist; false = nicht möglich (dann normal)
+async function schnellAuswerten(datei, verarbeiten) {
+  if (!('VideoDecoder' in window) || !('EncodedVideoChunk' in window) || !datei) return false;
+  await mp4boxBereit();
+  const puffer = await datei.arrayBuffer();
+  puffer.fileStart = 0;
+  const mp4 = MP4Box.createFile();
+  const proben = [];
+  let spur = null;
+  mp4.onSamples = (id, nutzer, liste) => { for (const p of liste) proben.push(p); };
+  mp4.onReady = info => {
+    spur = info.videoTracks && info.videoTracks[0];
+    if (!spur) return;
+    // Bilddaten gleich beim Einlesen mit herausziehen
+    mp4.setExtractionOptions(spur.id, null, { nbSamples: 1e9 });
+    mp4.start();
+  };
+  mp4.appendBuffer(puffer);
+  mp4.flush();
+  if (!spur || !proben.length) return false;
+
+  // Dekoder-Beschreibung (avcC / hvcC) aus der Datei
+  const DS = window.DataStream || MP4Box.DataStream;
+  let beschreibung;
+  for (const eintrag of mp4.getTrackById(spur.id).mdia.minf.stbl.stsd.entries) {
+    const box = eintrag.avcC || eintrag.hvcC || eintrag.vpcC || eintrag.av1C;
+    if (box) { const st = new DS(undefined, 0, DS.BIG_ENDIAN); box.write(st); beschreibung = new Uint8Array(st.buffer, 8); break; }
+  }
+  const konfig = { codec: spur.codec, codedWidth: spur.video.width, codedHeight: spur.video.height };
+  if (beschreibung) konfig.description = beschreibung;
+  const unterstuetzt = await VideoDecoder.isConfigSupported(konfig).catch(() => ({ supported: false }));
+  if (!unterstuetzt.supported) return false;
+
+  // Drehung aus der Datei (Hochformat-Videos)
+  const m = spur.matrix || [65536, 0, 0, 0, 65536, 0, 0, 0, 0];
+  const drehung = ((Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI) % 360) + 360) % 360;
+
+  const startCts = Math.min(...proben.map(p => p.cts));
+
+  // Dekodierte Bilder kommen evtl. nicht in Zeitreihenfolge: kleiner Sortierpuffer
+  const warteschlange = [];
+  const abgeben = (alle) => {
+    warteschlange.sort((x, y) => x.t - y.t);
+    while (warteschlange.length > (alle ? 0 : 6)) { const b = warteschlange.shift(); verarbeiten.messwerte(b.t, b.werte); }
+  };
+  let fehler = null;
+  const dekoder = new VideoDecoder({
+    output: frame => {
+      try {
+        const t = frame.timestamp / 1e6;
+        warteschlange.push({ t, werte: verarbeiten.lesen(frame, drehung) });
+        abgeben(false);
+      } finally { frame.close(); }
+    },
+    error: e => { fehler = e; }
+  });
+  dekoder.configure(konfig);
+  for (let i = 0; i < proben.length; i++) {
+    const p = proben[i];
+    dekoder.decode(new EncodedVideoChunk({
+      type: p.is_sync ? 'key' : 'delta',
+      timestamp: Math.round(1e6 * (p.cts - startCts) / p.timescale),
+      duration: Math.round(1e6 * p.duration / p.timescale),
+      data: p.data
+    }));
+    while (dekoder.decodeQueueSize > 12) await naechsterTakt();
+    if (fehler) throw fehler;
+    if (!analyseLaeuft) break;
+    if (i % 25 === 0) { verarbeiten.fortschritt(i / proben.length); await naechsterTakt(); }
+  }
+  if (analyseLaeuft) await dekoder.flush();
+  dekoder.close();
+  if (fehler) throw fehler;
+  abgeben(true);
+  return true;
+}
+
+let aktDatei = null;
+
+async function auswerten() {
+  if (analyseLaeuft || !video.src) return;
+  analyseLaeuft = true;
+  $('los').textContent = 'Abbrechen';
+  durchgaenge = []; statistik = null; ergebnisZeigen();
+  const startUhr = performance.now();
+
+  const aW = 480, aH = Math.round(aW * video.videoHeight / video.videoWidth);
+  const can = document.createElement('canvas');
+  can.width = aW; can.height = aH;
+  const cx = can.getContext('2d', { willReadFrequently: true });
+  const o = { x: linie.o.x * aW, y: linie.o.y * aH }, u = { x: linie.u.x * aW, y: linie.u.y * aH };
+  const nW = quer(o, u, aW), vStartW = linie.startLinks ? nW : neg(nW);   // eine Bildbreite quer zur Linie
+  const streifen = v => Array.from({ length: PUNKTE }, (_, i) => {
+    const f = i / (PUNKTE - 1);
+    return { x: Math.round(klemm(o.x + (u.x - o.x) * f + v.x, 0, aW - 1)),
+             y: Math.round(klemm(o.y + (u.y - o.y) * f + v.y, 0, aH - 1)) };
+  });
+  // Feines Raster aus Messstreifen auf beiden Seiten (siehe "Automatische Wahl")
+  const punkte = rasterLage(linie.zone).map(p => streifen({ x: vStartW.x * p, y: vStartW.y * p }));
+  const alle = punkte.flat();
+  const bx = Math.min(...alle.map(p => p.x)), by = Math.min(...alle.map(p => p.y));
+  const bw = Math.max(...alle.map(p => p.x)) - bx + 1, bh = Math.max(...alle.map(p => p.y)) - by + 1;
+  const versaetze = alle.map(p => ((p.y - by) * bw + (p.x - bx)) * 4);
+
+  const gesammelt = [];
+  let bilder = 0, uebersprungen = 0, letzteZeit = null, tempo = 0, methode = 'schnell';
+
+  // Ein Bild (Video oder dekodiertes Einzelbild) in Helligkeitswerte aller Rasterpunkte umrechnen
+  const lesen = (quelle, drehung = 0) => {
+    cx.save();
+    if (drehung === 90) { cx.translate(aW, 0); cx.rotate(Math.PI / 2); cx.drawImage(quelle, 0, 0, aH, aW); }
+    else if (drehung === 180) { cx.translate(aW, aH); cx.rotate(Math.PI); cx.drawImage(quelle, 0, 0, aW, aH); }
+    else if (drehung === 270) { cx.translate(0, aH); cx.rotate(-Math.PI / 2); cx.drawImage(quelle, 0, 0, aH, aW); }
+    else cx.drawImage(quelle, 0, 0, aW, aH);
+    cx.restore();
+    const d = cx.getImageData(bx, by, bw, bh).data;
+    const werte = new Uint8Array(versaetze.length);
+    for (let i = 0; i < versaetze.length; i++) { const v = versaetze[i]; werte[i] = (0.299 * d[v] + 0.587 * d[v + 1] + 0.114 * d[v + 2]) | 0; }
+    return werte;
+  };
+  const messwerte = (t, werte) => {
+    if (letzteZeit !== null) {
+      const luecke = Math.round((t - letzteZeit) * fps) - 1;
+      if (luecke > 0) uebersprungen += luecke;
+    }
+    letzteZeit = t;
+    gesammelt.push({ t, d: werte });
+    bilder++;
+    if (bilder % 20 === 0) $('zeitanzeige').textContent = zText(t);
+  };
+  const fortschritt = f => { $('balken').style.width = (100 * klemm(f)).toFixed(1) + '%'; };
+
+  video.pause();
+  let geschafft = false;
+  try {
+    status('Schnelle Auswertung läuft …');
+    geschafft = await schnellAuswerten(aktDatei, { lesen, messwerte, fortschritt });
+  } catch (e) {
+    geschafft = false;
+  }
+  if (!geschafft && analyseLaeuft && bilder === 0) {
+    // Rückfall: Video verlangsamt abspielen und jedes Bild lesen
+    methode = 'normal';
+    status('Auswertung läuft (normale Methode) …');
+    tempo = Math.min(1, 50 / fps);
+    await springeGenau(0);
+    await new Promise(resolve => {
+      let fertig = false;
+      const ende = () => { if (fertig) return; fertig = true; video.removeEventListener('ended', ende); resolve(); };
+      const cb = (jetzt, meta) => {
+        if (!analyseLaeuft) { ende(); return; }
+        messwerte(meta.mediaTime, lesen(video));
+        fortschritt(meta.mediaTime / video.duration);
+        if (video.ended) ende(); else video.requestVideoFrameCallback(cb);
+      };
+      video.addEventListener('ended', ende);
+      video.requestVideoFrameCallback(cb);
+      video.playbackRate = tempo;
+      video.play().catch(() => { status('Video konnte nicht abgespielt werden.'); ende(); });
+    });
+    video.pause();
+    video.playbackRate = +$('tempo').value;
+  }
+  const abgebrochen = !analyseLaeuft;
+  // Messstreifen wählen und Durchgänge bestimmen
+  const flackerAn = $('flacker').value !== '0';
+  let cfg, e, geprueft = 1;
+  if ($('auto').checked && gesammelt.length) {
+    status('Wähle die besten Messstreifen …');
+    const r = await automatisch(gesammelt, linie.zone, flackerAn, proLauf(), fortschritt, naechsterTakt);
+    cfg = r.cfg; e = r.e; geprueft = r.geprueft;
+    linie.abstand = cfg.a; linie.luecke = cfg.g; linie.empf = cfg.empf;
+    $('abstand').value = cfg.a; $('empf').value = cfg.empf;
+    merken();
+  } else {
+    cfg = { g: linie.luecke || linie.abstand, a: linie.abstand, empf: linie.empf };
+    e = auswertenMit(gesammelt, cfg, linie.zone, flackerAn);
+  }
+  analyseLaeuft = false;
+  belegtAnzeige = [];
+  zeichnen();
+  $('los').textContent = 'Auswerten';
+  fortschritt(1);
+
+  durchgaenge = e.dg;
+  statistik = { bilder, uebersprungen, tempo, unklar: e.unklar, belegungen: e.belegungen, abgebrochen,
+                methode, dauer: (performance.now() - startUhr) / 1000, cfg, geprueft, auto: $('auto').checked };
+  ergebnisZeigen();
+}
+$('los').addEventListener('click', () => {
+  if (analyseLaeuft) { analyseLaeuft = false; video.pause(); } else auswerten();
+});
+
+// ---------- Ergebnisse anzeigen ----------
+let aktLaeufe = [], offenBearb = null;
+function ergebnisZeigen() {
+  const box = $('ergebnis');
+  if (!statistik) { box.innerHTML = ''; aktLaeufe = []; if (!analyseLaeuft) $('balken').style.width = '0'; return; }
+  const st = statistik;
+  const { laeufe, unklar } = laeufeBilden(durchgaenge, proLauf());
+  aktLaeufe = laeufe;
+  if (!st.nurHand) {
+    let info = (st.abgebrochen ? 'Abgebrochen nach ' : 'Ausgewertet: ') + st.bilder + ' Bilder in ' +
+      Math.round(st.dauer) + ' s (' + (st.methode === 'schnell' ? 'schnelle Methode' : 'normale Methode') + '). ' +
+      (st.auto ? 'Messstreifen automatisch gewählt (' + st.geprueft + ' Varianten geprüft). ' : '') + 'Streifen belegt (Bahnseite → Startseite): ' + st.belegungen.join(' / ') + '. ' +
+      durchgaenge.length + ' Durchgänge';
+    if (st.unklar + unklar) info += ', ' + (st.unklar + unklar) + ' unklar';
+    info += '.';
+    const b = st.belegungen, viel = Math.max(...b);
+    const verdeckt = b.map((n, j) => j !== MITTE && viel >= 4 && n === 0 ? j : -1).filter(j => j >= 0);
+    if (verdeckt.length) info += ' Hinweis: ' + verdeckt.length + ' Messstreifen neben der Linie haben nie etwas gesehen – vermutlich verdeckt ' +
+      '(z. B. vom Pfosten). Den Streifenabstand vergrößern, bis die Streifen links und rechts neben dem Hindernis liegen.';
+    if (st.uebersprungen > st.bilder * 0.02) info += ' Achtung: ' + st.uebersprungen + ' Bilder übersprungen – das Gerät war zu langsam, Zeiten können ungenau sein.';
+    status(info);
+  }
+  if (!durchgaenge.length) {
+    box.innerHTML = '<p class="karte leer">Keine Durchgänge erkannt. Liegt die gelbe Linie genau auf der Startlinie und Grün auf der Hundeführer-Seite? ' +
+      'Sind die Streifen nie belegt, die Empfindlichkeit erhöhen. Du kannst Durchgänge auch unter dem Video von Hand eintragen.</p>';
+    return;
+  }
+  const hand = d => d && d.hand ? '<span class="tag">von Hand</span>' : '';
+  box.innerHTML = laeufe.map((l, li) => {
+    const fertig = l.starts.every(x => x.rein != null) && l.starts[0].raus != null;
+    const team = fertig ? Math.max(...l.starts.map(x => x.rein)) - l.starts[0].raus : null;
+    return '<article class="lauf"><header><h3>Lauf ' + l.nr + '</h3><div class="team"><span>Teamzeit</span><b>' +
+      (team != null ? zText(team) : '–') + '</b></div></header><ol>' +
+      l.starts.map((x, pi) => {
+        let w;
+        if (x.raus == null) w = '<span class="w frueh">Start nicht erkannt – mit ✎ setzen</span>';
+        else if (x.pos === 1) w = '<span class="w leer">Start</span>';
+        else if (x.wechsel == null) w = '<span class="w leer">Wechsel unklar</span>';
+        else if (x.wechsel < 0) w = '<span class="w frueh">Wechsel ' + zText(x.wechsel) + ' – zu früh</span>';
+        else w = '<span class="w ok">Wechsel +' + zText(x.wechsel) + '</span>';
+        const key = li + '-' + pi;
+        return '<li><span class="pos">' + x.pos + '</span><span class="hz">' +
+          (x.raus == null ? 'Start fehlt' : x.rein != null ? zText(x.rein - x.raus) : 'Ziel fehlt') + hand(x.rausDg) + hand(x.reinDg) + '</span>' +
+          '<span class="sp">' + (x.raus != null ? '<button data-a="sprung" data-t="' + x.raus + '">Start</button>' : '') +
+          (x.rein != null ? '<button data-a="sprung" data-t="' + x.reinW + '">Ziel</button>' : '') +
+          '<button data-a="bearb" data-k="' + key + '" aria-label="Korrigieren">✎</button></span>' +
+          '<span></span>' + w +
+          (offenBearb === key ? '<div class="bearb"><button data-a="raus-jetzt" data-k="' + key + '">Start = aktuelle Videozeit</button>' +
+            '<button data-a="rein-jetzt" data-k="' + key + '">Ziel = aktuelle Videozeit</button>' +
+            '<button data-a="entfernen" data-k="' + key + '">Diesen Hund entfernen</button></div>' : '') +
+          '</li>';
+      }).join('') + '</ol></article>';
+  }).join('');
+}
+function startVon(key) {
+  const [li, pi] = key.split('-').map(Number);
+  return aktLaeufe[li] && aktLaeufe[li].starts[pi];
+}
+function handEintrag(raus, zeit) {
+  const d = { zeit, tW: zeit, raus, hand: true };
+  durchgaenge.push(d);
+  if (!statistik) statistik = { nurHand: true, bilder: 0, uebersprungen: 0, tempo: 1, unklar: 0, belegungen: [], abgebrochen: false };
+  return d;
+}
+$('handRaus').addEventListener('click', () => { if (analyseLaeuft) return; video.pause(); handEintrag(true, video.currentTime); ergebnisZeigen(); status('Start bei ' + zText(video.currentTime) + ' eingetragen.'); });
+$('handRein').addEventListener('click', () => { if (analyseLaeuft) return; video.pause(); handEintrag(false, video.currentTime); ergebnisZeigen(); status('Ziel bei ' + zText(video.currentTime) + ' eingetragen.'); });
+$('ergebnis').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]');
+  if (!b || analyseLaeuft) return;
+  const a = b.dataset.a;
+  if (a === 'sprung') {
+    video.pause();
+    springeGenau(+b.dataset.t);
+    buehne.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  const x = startVon(b.dataset.k);
+  if (!x) return;
+  const jetzt = video.currentTime;
+  if (a === 'bearb') offenBearb = offenBearb === b.dataset.k ? null : b.dataset.k;
+  else if (a === 'raus-jetzt') {
+    if (x.rausDg) { x.rausDg.zeit = jetzt; x.rausDg.tW = jetzt; x.rausDg.hand = true; } else handEintrag(true, jetzt);
+    offenBearb = null;
+  }
+  else if (a === 'rein-jetzt') {
+    if (x.reinDg) { x.reinDg.zeit = jetzt; x.reinDg.tW = jetzt; x.reinDg.hand = true; } else handEintrag(false, jetzt);
+    offenBearb = null;
+  } else if (a === 'entfernen') {
+    durchgaenge = durchgaenge.filter(d => d !== x.rausDg && d !== x.reinDg);
+    offenBearb = null;
+  }
+  ergebnisZeigen();
+});
+
+// ---------- Videos vom Team (nur wenn die App auf dem eigenen Server läuft) ----------
+const SCHLUESSEL_SPEICHER = 'flyballZeitSchluessel', GESEHEN_SPEICHER = 'flyballZeitGesehen';
+const lesenLS = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const schreibenLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let teamSchluessel = lesenLS(SCHLUESSEL_SPEICHER, '');
+let gesehen = new Set(lesenLS(GESEHEN_SPEICHER, []));
+let serverVideos = [], serverLaedt = false;
+$('schluessel').value = teamSchluessel;
+$('autoNeu').checked = lesenLS('flyballZeitAutoNeu', false);
+const serverStatus = t => { $('serverStatus').textContent = t; };
+const mb = b => (b / 1048576).toFixed(0).replace('.', ',') + ' MB';
+const uhrzeit = s => new Date(s * 1000).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+async function serverListe() {
+  try {
+    const r = await fetch('liste.php?schluessel=' + encodeURIComponent(teamSchluessel), { cache: 'no-store' });
+    const daten = await r.json();
+    $('server').hidden = false;                       // Server antwortet: Bereich zeigen
+    if (!daten.ok) {
+      $('schluesselBox').hidden = false;
+      serverStatus(daten.fehler || 'Bitte Team-Schlüssel eingeben.');
+      serverVideos = []; listeZeigen();
+      return;
+    }
+    $('schluesselBox').hidden = true;
+    serverVideos = daten.videos;
+    listeZeigen();
+    serverStatus(serverVideos.length ? '' : 'Noch keine Videos hochgeladen.');
+    if ($('autoNeu').checked) automatischNeu();
+  } catch (e) {
+    // kein eigener Server (z. B. Vorschau in Claude): Bereich bleibt verborgen
+  }
+}
+function listeZeigen() {
+  const ul = $('serverListe');
+  ul.textContent = '';
+  for (const v of serverVideos.slice(0, 30)) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    const links = document.createElement('span'), rechts = document.createElement('small');
+    links.textContent = (v.geraet || 'Video') + ' · ' + uhrzeit(v.zeit);
+    if (!gesehen.has(v.id)) { links.className = 'neu'; links.textContent += ' · neu'; }
+    rechts.textContent = mb(v.groesse);
+    b.append(links, rechts);
+    b.addEventListener('click', () => serverVideoLaden(v, false));
+    li.append(b); ul.append(li);
+  }
+}
+async function serverVideoLaden(v, auswertenDanach) {
+  if (serverLaedt || analyseLaeuft) return;
+  serverLaedt = true;
+  try {
+    serverStatus('Lade Video …');
+    const r = await fetch(v.url, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const gesamt = +r.headers.get('Content-Length') || v.groesse, teile = [];
+    let geladen = 0;
+    const leser = r.body.getReader();
+    for (;;) {
+      const { done, value } = await leser.read();
+      if (done) break;
+      teile.push(value); geladen += value.length;
+      serverStatus('Lade Video … ' + Math.round(100 * geladen / gesamt) + ' %');
+    }
+    const blob = new Blob(teile, { type: 'video/quicktime' });
+    gesehen.add(v.id); schreibenLS(GESEHEN_SPEICHER, [...gesehen].slice(-500));
+    listeZeigen();
+    serverStatus('');
+    const ok = await ladeVideo(blob, (v.geraet || 'Video') + ' · ' + uhrzeit(v.zeit));
+    if (ok && auswertenDanach) auswerten();
+  } catch (e) {
+    serverStatus('Video konnte nicht geladen werden (' + e.message + ').');
+  } finally {
+    serverLaedt = false;
+  }
+}
+// Neuestes noch nicht gesehenes Video automatisch laden und auswerten
+function automatischNeu() {
+  if (serverLaedt || analyseLaeuft) return;
+  const neu = serverVideos.filter(v => !gesehen.has(v.id)).sort((a, b) => a.zeit - b.zeit)[0];
+  if (neu) serverVideoLaden(neu, true);
+}
+$('schluesselOk').addEventListener('click', () => {
+  teamSchluessel = $('schluessel').value.trim();
+  schreibenLS(SCHLUESSEL_SPEICHER, teamSchluessel);
+  serverListe();
+});
+$('aktualisieren').addEventListener('click', serverListe);
+$('autoNeu').addEventListener('change', e => {
+  schreibenLS('flyballZeitAutoNeu', e.target.checked);
+  if (e.target.checked) {
+    // Beim Einschalten zählen vorhandene Videos als gesehen; nur neue werden automatisch geholt
+    for (const v of serverVideos) gesehen.add(v.id);
+    schreibenLS(GESEHEN_SPEICHER, [...gesehen].slice(-500));
+    listeZeigen();
+  }
+});
+serverListe();
+// Offline-Fähigkeit (nur auf dem eigenen Server mit HTTPS)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+setInterval(() => { if (!document.hidden && !$('server').hidden) serverListe(); }, 15000);
+}
+</script>
+</body>
+</html>

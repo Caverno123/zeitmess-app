@@ -1,0 +1,17 @@
+# Keine Verzeichnislisten
+Options -Indexes
+# Einstellungsdatei nie ausliefern
+<Files "config.php">
+  Require all denied
+</Files>
+# App-Dateien nicht zwischenspeichern, damit Updates sofort ankommen
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+# Git-Ordner und Vorlagen nicht ausliefern
+RedirectMatch 404 /\.git
+<Files "config.beispiel.php">
+  Require all denied
+</Files>
