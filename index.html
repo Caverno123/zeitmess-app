@@ -38,6 +38,26 @@ main{max-width:980px;margin:0 auto;padding:18px max(4vw,12px) 48px;display:grid;
 .buehne{position:relative;margin:0 auto;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
 .buehne video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .buehne canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.buehne.fest canvas{pointer-events:none;touch-action:auto;cursor:default}
+#fest[aria-pressed=true]{background:var(--turf);color:#fff;border-color:var(--turf)}
+/* Vollbild: Video und Linien füllen den Bildschirm, Bedienung unten */
+.spieler.voll{position:fixed;inset:0;z-index:50;margin:0;border:0;border-radius:0;background:#000;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.spieler.voll .buehne{border-radius:0}
+.spieler.voll .leiste{padding:6px 10px;margin:0}
+.spieler.voll .zeit{color:#ddd}
+.spieler.voll #zeitleiste{margin:0 10px;width:calc(100% - 20px)}
+.spieler.voll .hand{display:none}
+body.vollbild-an{overflow:hidden}
+@media(max-width:600px){
+  main{padding-left:0;padding-right:0}
+  main>.karte,main>section>.karte,#arbeit>div{border-radius:0;border-left:0;border-right:0}
+  .spieler{padding:0 0 10px}
+  .spieler .buehne{border-radius:0}
+  .spieler .leiste,.spieler #zeitleiste{margin-left:10px;margin-right:10px;width:auto}
+  .spieler #zeitleiste{width:calc(100% - 20px)}
+}
 .leiste{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 button,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--rand);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--gelb);outline-offset:2px}
@@ -115,7 +135,7 @@ input[type=range]{width:100%;accent-color:var(--turf);min-height:32px}
   </section>
 
   <section id="arbeit" hidden>
-    <div class="karte">
+    <div class="karte spieler" id="spieler">
       <div class="buehne" id="buehne">
         <video id="video" playsinline muted preload="auto"></video>
         <canvas id="ov" aria-label="Linie und Messstreifen, gelbe Punkte zum Verschieben"></canvas>
@@ -127,6 +147,8 @@ input[type=range]{width:100%;accent-color:var(--turf);min-height:32px}
         <select id="tempo" aria-label="Abspieltempo">
           <option value="1">1 ×</option><option value="0.5">½ ×</option><option value="0.25">¼ ×</option><option value="0.125">⅛ ×</option>
         </select>
+        <button id="fest" aria-pressed="false">Linien festsetzen</button>
+        <button class="icon" id="vollbild" aria-label="Vollbild">⛶</button>
         <span class="zeit" id="zeitanzeige">0,000 s</span>
       </div>
       <input type="range" id="zeitleiste" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste">
@@ -248,13 +270,40 @@ function zeichnen() {
     c.fillStyle = '#f2c418'; c.fillText(text, x, y);
   }
   c.setLineDash([]);
-  if (!analyseLaeuft) for (const p of [o, u]) {
+  if (!analyseLaeuft && !linie.fest) for (const p of [o, u]) {
     c.beginPath(); c.arc(p.x, p.y, 13, 0, Math.PI * 2);
     c.fillStyle = '#f2c418'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke();
   }
 }
 const ro = new ResizeObserver(zeichnen);
 ro.observe(buehne);
+
+// Größe des Videobilds: normal fast bildschirmhoch, im Vollbild so groß wie möglich
+function buehneAnpassen() {
+  if (!video.videoWidth) return;
+  const r = (video.videoWidth / video.videoHeight).toFixed(4);
+  const voll = $('spieler').classList.contains('voll');
+  buehne.style.width = voll ? 'min(100%, calc((100dvh - 120px) * ' + r + '))' : 'min(100%, calc(75vh * ' + r + '))';
+  requestAnimationFrame(zeichnen);
+}
+$('vollbild').addEventListener('click', () => {
+  const voll = $('spieler').classList.toggle('voll');
+  document.body.classList.toggle('vollbild-an', voll);
+  $('vollbild').setAttribute('aria-label', voll ? 'Vollbild beenden' : 'Vollbild');
+  $('vollbild').textContent = voll ? '✕' : '⛶';
+  buehneAnpassen();
+});
+addEventListener('resize', buehneAnpassen);
+
+// Linien festsetzen: danach lässt sich über dem Video wieder scrollen
+function festZeigen() {
+  const f = !!linie.fest;
+  buehne.classList.toggle('fest', f);
+  $('fest').setAttribute('aria-pressed', f ? 'true' : 'false');
+  $('fest').textContent = f ? 'Linien bearbeiten' : 'Linien festsetzen';
+  zeichnen();
+}
+$('fest').addEventListener('click', () => { linie.fest = !linie.fest; merken(); festZeigen(); });
 
 // Punkte ziehen
 let zieht = null;
@@ -264,7 +313,7 @@ function bewegen(e) {
   zeichnen();
 }
 ov.addEventListener('pointerdown', e => {
-  if (analyseLaeuft) return;
+  if (analyseLaeuft || linie.fest) return;
   const r = ov.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
   const dO = Math.hypot(px - linie.o.x * r.width, py - linie.o.y * r.height);
   const dU = Math.hypot(px - linie.u.x * r.width, py - linie.u.y * r.height);
@@ -280,6 +329,7 @@ ov.addEventListener('pointercancel', ziehenEnde);
 // ---------- Einstellungen ----------
 $('abstand').value = linie.abstand;
 $('zone').value = linie.zone;
+festZeigen();
 $('zone').addEventListener('input', e => { linie.zone = +e.target.value; zeichnen(); merken(); });
 $('empf').value = linie.empf;
 $('abstand').addEventListener('input', e => { linie.abstand = +e.target.value; linie.luecke = linie.abstand; $('auto').checked = false; zeichnen(); merken(); });
@@ -313,7 +363,7 @@ video.addEventListener('error', () => { status('Dieses Video kann der Browser ni
 video.addEventListener('loadedmetadata', async () => {
   const r = video.videoWidth / video.videoHeight;
   buehne.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
-  buehne.style.width = 'min(100%, calc(62vh * ' + r.toFixed(4) + '))';
+  buehneAnpassen();
   $('arbeit').hidden = false;
   $('zeitleiste').max = video.duration;
   requestAnimationFrame(zeichnen);
